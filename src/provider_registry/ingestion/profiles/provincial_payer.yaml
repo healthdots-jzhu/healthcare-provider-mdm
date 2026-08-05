@@ -1,0 +1,75 @@
+# Provincial health-insurance-plan (public payer) provider file.
+#
+# Two identifiers matter and they are NOT the same thing:
+#   * the RENDERING identity (practitioner / billing number) -- who performed the
+#     service. Permanent, and contingent on continued college licensure.
+#   * the PAYEE identity (payment / payee number, business arrangement number) --
+#     who receives the money. One practitioner legitimately has SEVERAL payee
+#     numbers, so payee-number disagreement is never a conflict.
+#
+# A payer billing number is a different namespace from the college licence number
+# in every province, with its own lifecycle. Never treat them as interchangeable.
+
+name: provincial_payer
+description: >
+  Provincial public insurance plan provider enrolment file. Authoritative for
+  billing identifiers and practice locations; identity attributes are second-hand.
+jurisdiction: ON
+default_profession: physician
+publishes_date_of_birth: false
+
+record_id: [provider_id, practitioner_number, billing_number, id]
+
+name_fields:
+  given: [given_name, first_name, first, firstname]
+  middle: [middle_name, middle_initial]
+  family: [family_name, last_name, last, surname]
+  display: [provider_name, name, full_name]
+  organisation: [group_name, clinic_name, payee_name]
+
+identifiers:
+  - type: provincial_billing
+    fields: [billing_number, practitioner_number, prac_id, provider_number]
+  - type: provincial_payee
+    fields: [payee_number, payment_number, business_arrangement_number, ba_number, group_number]
+  - type: college_licence
+    fields: [licence_number, license_number, college_registration_number, cpso_number]
+
+profession: [profession, provider_type, practitioner_type, designation]
+registration_status: [enrolment_status, enrollment_status, status, provider_status]
+specialty: [specialty, specialty_code, specialty_description, specialties]
+
+retrieved_at: [retrieved_at, extract_date, as_of]
+
+primary_location:
+  role: primary
+  lines: [clinic_name, address_line1, address_line2, address_line3]
+  street: [street, address, service_address]
+  unit: [unit, suite]
+  city: [city, municipality]
+  province: [province, prov]
+  postal: [postal_code, postalcode, postal]
+  phone: [phone, telephone, business_phone]
+  fax: [fax]
+  facility: [clinic_name, facility_name, group_name]
+  organisation: [clinic_name, group_name]
+  one_line: [full_address, address]
+  valid_from: [effective_date, enrolment_date, start_date]
+  valid_to: [termination_date, end_date]
+
+additional_locations:
+  - role: secondary
+    list_field: [service_locations, additional_locations, sites]
+    street: [street, address, address_line1]
+    unit: [unit, suite]
+    city: [city]
+    province: [province]
+    postal: [postal_code, postal]
+    phone: [phone]
+    facility: [clinic_name, facility_name]
+    organisation: [clinic_name]
+    valid_from: [effective_date, start_date]
+    valid_to: [end_date, termination_date]
+
+flags:
+  deceased: [deceased]

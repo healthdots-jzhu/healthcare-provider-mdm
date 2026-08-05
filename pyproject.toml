@@ -1,0 +1,106 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "provider-registry"
+version = "1.0.0"
+description = "Unified Canadian healthcare provider registry with identity resolution and search APIs"
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "Proprietary" }
+authors = [{ name = "Provider Data Platform Team" }]
+keywords = ["healthcare", "canada", "provider", "registry", "mdm", "identity-resolution"]
+
+dependencies = [
+    "fastapi>=0.110",
+    "uvicorn[standard]>=0.27",
+    "sqlalchemy>=2.0",
+    "alembic>=1.13",
+    "pydantic>=2.6",
+    "pydantic-settings>=2.2",
+    "python-multipart>=0.0.9",
+    "httpx>=0.27",
+    "jellyfish>=1.0",
+    "rapidfuzz>=3.6",
+    "PyYAML>=6.0",
+]
+
+[project.optional-dependencies]
+# Supervised scoring is strictly optional. The default scorer is a deterministic,
+# fully auditable Fellegi-Sunter model that requires no training data.
+ml = ["scikit-learn>=1.4", "numpy>=1.26"]
+postgres = ["psycopg[binary]>=3.1"]
+dev = [
+    "pytest>=8.0",
+    "pytest-cov>=4.1",
+    "pytest-asyncio>=0.23",
+    "ruff>=0.4",
+    "mypy>=1.9",
+    "openpyxl>=3.1",
+]
+
+[project.scripts]
+provider-registry = "provider_registry.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+provider_registry = ["ingestion/profiles/*.yaml", "reference/data/*.yaml"]
+
+[tool.pytest.ini_options]
+minversion = "8.0"
+testpaths = ["tests"]
+pythonpath = ["src"]
+addopts = [
+    "--strict-markers",
+    "--strict-config",
+    "-ra",
+]
+markers = [
+    "unit: fast isolated tests of a single module",
+    "integration: tests spanning several components against a real database",
+    "e2e: end-to-end tests driving the HTTP API",
+    "slow: tests that take more than a second",
+    "network: tests that would require outbound network access (skipped by default)",
+]
+filterwarnings = [
+    "error",
+    "ignore::DeprecationWarning:passlib.*",
+]
+
+[tool.coverage.run]
+branch = true
+source = ["provider_registry"]
+omit = ["*/migrations/*", "*/__main__.py"]
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = false
+exclude_lines = [
+    "pragma: no cover",
+    "if TYPE_CHECKING:",
+    "raise NotImplementedError",
+    "@(abc\\.)?abstractmethod",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "N", "UP", "B", "C4", "SIM", "RUF"]
+ignore = ["E501", "B008", "N818", "RUF012"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["N802", "N803"]
+
+[tool.mypy]
+python_version = "3.11"
+packages = ["provider_registry"]
+mypy_path = "src"
+warn_unused_ignores = true
+warn_redundant_casts = true
+no_implicit_optional = true

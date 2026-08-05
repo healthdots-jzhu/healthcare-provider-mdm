@@ -1,0 +1,70 @@
+# Private benefits / eClaims network provider directory.
+#
+# A private intermediary -- not the insurers -- is the registrar for this rail,
+# covering roughly thirty payers, and the resulting record fans out into each
+# insurer's own plan-member directory plus 25+ practice-management vendors. Every
+# copy is an independent duplicate source.
+#
+# Validation happens once at registration with no documented continuous
+# re-verification, so registration status here can lag the college register by
+# years. Trust accordingly.
+#
+# This rail accepts professions with NO regulatory college in many provinces
+# (osteopaths, sexologists, nutritionists, counsellors, guidance counsellors,
+# athletic therapists), so a licence identifier cannot be required.
+
+name: benefits_network
+description: >
+  Private health-benefits claims network provider directory. Broad profession
+  coverage including unregulated professions; identity attributes are low trust.
+jurisdiction: CA
+default_profession: unknown
+publishes_date_of_birth: false
+
+record_id: [provider_id, providerid, registration_id, id]
+
+name_fields:
+  given: [first_name, firstname, given_name, given]
+  middle: [middle_name, middleinitial]
+  family: [last_name, lastname, family_name, surname]
+  display: [provider_name, name, full_name, display_name]
+  organisation: [clinic_name, business_name, practice_name, company_name]
+
+identifiers:
+  - type: benefits_network_id
+    fields: [provider_id, providerid, network_provider_id]
+  - type: college_licence
+    fields: [licence_number, license_number, registration_number, college_number]
+
+profession: [profession, provider_type, discipline, specialty_type, provider_category]
+registration_status: [status, provider_status, registration_status, active]
+specialty: [specialty, specialties, services, discipline]
+languages: [languages, languages_spoken]
+
+retrieved_at: [retrieved_at, extract_date, as_of]
+
+primary_location:
+  role: primary
+  lines: [clinic_name, address1, address2, address_line1, address_line2]
+  street: [street, address, street_address]
+  unit: [unit, suite]
+  city: [city, municipality, town]
+  province: [province, prov, state]
+  postal: [postal_code, postalcode, postal, zip]
+  phone: [phone, telephone, phone_number, business_phone]
+  fax: [fax, fax_number]
+  facility: [clinic_name, business_name]
+  organisation: [clinic_name, business_name, practice_name]
+  one_line: [full_address, address_full]
+
+additional_locations:
+  - role: secondary
+    list_field: [locations, additional_locations, clinics, practice_locations]
+    street: [street, address, address1, address_line1]
+    unit: [unit, suite]
+    city: [city]
+    province: [province, prov]
+    postal: [postal_code, postal, zip]
+    phone: [phone, telephone]
+    facility: [clinic_name, business_name]
+    organisation: [clinic_name, business_name]

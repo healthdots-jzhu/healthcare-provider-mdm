@@ -1,0 +1,73 @@
+# Public dental register extract.
+#
+# The register carries a deliberate update lag: practice address and telephone
+# changes take several business days to appear, and the college disclaims any
+# accuracy warranty. Dental practice-location data is therefore treated as
+# lower-freshness than the identity attributes on the same record.
+
+name: college_dental_register
+description: Provincial dental regulator public register.
+college_code: RCDSO
+jurisdiction: ON
+default_profession: dentist
+publishes_date_of_birth: false
+
+record_id: [registration_number, registrationnumber, id]
+
+name_fields:
+  given: [given, given_name, first, firstname, first_name]
+  middle: [middle, middle_name]
+  family: [surname, family_name, last, lastname, last_name]
+  display: [name, full_name, dentist_name, provider_name]
+  former: [former_name, previous_name]
+  organisation: [practice_name, practicename, office_name]
+
+identifiers:
+  - type: college_licence
+    fields: [registration_number, registrationnumber, licence, license]
+  # The CDA-assigned dentist number is a NATIONAL namespace and is genuinely
+  # strong identity evidence -- but it is not stable: it changes on specialty
+  # certification and is suspended on a licence status change.
+  - type: cda_uin
+    fields: [cda_uin, uin, cda_provider_number, provider_number]
+    supersedes_fields: [previous_uin, former_uin]
+  - type: cda_office
+    fields: [office_number, provider_office_number, dental_office_number]
+
+profession: [profession, designation]
+registration_status: [registration_status, status]
+registration_class: [registration_class, class, permit_type]
+specialty: [specialty, specialties, specialty_permit]
+
+retrieved_at: [retrieved_at, extracted_at, as_of]
+
+primary_location:
+  role: primary
+  lines: [office_name, street1, street2]
+  street: [street, address, practice_address, address_line1]
+  unit: [unit, suite]
+  city: [city, municipality]
+  province: [province, prov]
+  postal: [postal_code, postalcode, postal]
+  phone: [phone, practice_phone, telephone]
+  fax: [fax]
+  facility: [office_name, facility_name]
+  organisation: [practice_name, office_name]
+  one_line: [address, practice_address_full]
+
+additional_locations:
+  - role: secondary
+    list_field: [additional_offices, other_offices, satellite_offices]
+    street: [street, address, address_line1]
+    unit: [unit, suite]
+    city: [city]
+    province: [province]
+    postal: [postal_code, postal]
+    phone: [phone, telephone]
+    facility: [office_name]
+    organisation: [practice_name, office_name]
+
+flags:
+  restrictions: [terms_conditions_limitations, practice_restrictions, has_restrictions]
+  notifications: [discipline_history, misconduct_findings, public_notifications]
+  deceased: [deceased]

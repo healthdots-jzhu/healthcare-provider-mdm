@@ -1,0 +1,71 @@
+# Ontario auto-insurance (accident benefits) provider file.
+#
+# This rail's identity model is FACILITY-centric and is a structural duplicate
+# generator:
+#   * The registered entity is a Facility with its own registry number. Providers
+#     are children of a Facility, so one clinician working at three facilities is
+#     THREE provider records with no cross-facility link.
+#   * Provider name and profession are IMMUTABLE once entered, explicitly to
+#     preserve the history of forms already submitted. Married-name changes and
+#     plain data-entry errors therefore persist forever by design.
+#   * Deactivation is by end date, never deletion, again to preserve form history.
+#   * A separate business-level regulator licence gates direct payment, and is a
+#     third identifier layer on top of the facility number and provider record.
+#
+# Consequence for matching: expect stale names from this source and do NOT treat a
+# name mismatch against a college register as evidence of two different people.
+# Multiple professions per provider are supported, each with its own registration
+# number.
+
+name: auto_insurance_facility
+description: >
+  Auto-insurance accident-benefit facility provider roster. Facility-scoped,
+  name and profession frozen at creation. Lowest identity trust of any rail.
+jurisdiction: ON
+default_profession: unknown
+publishes_date_of_birth: false
+
+record_id: [provider_record_id, provider_id, id]
+
+name_fields:
+  given: [first_name, firstname, given_name]
+  middle: [middle_name]
+  family: [last_name, lastname, family_name, surname]
+  display: [provider_name, name, full_name]
+  organisation: [facility_name, facilityname, business_name]
+
+identifiers:
+  - type: hcai_provider
+    fields: [provider_record_id, hcai_provider_number, provider_number]
+  - type: hcai_facility
+    fields: [facility_registry_number, facility_number, hcai_facility_number]
+  - type: fsra_service_provider_licence
+    fields: [service_provider_licence, spl_number, fsra_licence_number]
+  - type: college_licence
+    fields: [registration_number, registrationnumber, licence_number, college_registration]
+
+profession: [profession, professions, provider_profession, discipline]
+registration_status: [status, provider_status]
+specialty: [specialty, specialties, discipline]
+
+retrieved_at: [retrieved_at, extract_date, as_of]
+
+primary_location:
+  role: primary
+  lines: [facility_name, address_line1, address_line2]
+  street: [street, address, facility_address]
+  unit: [unit, suite]
+  city: [city, municipality]
+  province: [province, prov]
+  postal: [postal_code, postalcode, postal]
+  phone: [phone, telephone, facility_phone]
+  fax: [fax]
+  facility: [facility_name, facilityname]
+  organisation: [facility_name, business_name]
+  one_line: [full_address, address]
+  # Deactivation is by end date, not deletion.
+  valid_from: [start_date, effective_date, added_date]
+  valid_to: [end_date, enddate, termination_date]
+
+flags:
+  deceased: [deceased]

@@ -1,0 +1,71 @@
+# Public nursing register extract.
+#
+# The nursing regulator registers registered nurses, registered practical nurses
+# and nurse practitioners -- NOT physicians. A physician record arriving under a
+# nursing source code is a source-mapping error, not a provider to be matched
+# against the physician register. The proof of concept's fixture data asserted
+# that a nursing-college record and a physician-college record with the same
+# licence string were the same person; both the licence namespace and the
+# profession make that impossible.
+#
+# Note also that practical nurses sit in a DIFFERENT identifier namespace from
+# registered nurses even within one college, which is why the licence identifier
+# spec leaves profession unset and lets the row's own profession column drive
+# namespace resolution.
+
+name: college_nursing_register
+description: >
+  Provincial nursing regulator public register (RN, RPN, NP). High trust for
+  name, registration status and class.
+college_code: CNO
+jurisdiction: ON
+default_profession: registered_nurse
+publishes_date_of_birth: false
+
+record_id: [registration_number, registrationnumber, cno_number, id]
+
+name_fields:
+  given: [given, given_name, first, firstname, first_name]
+  middle: [middle, middle_name]
+  family: [surname, family_name, last, lastname, last_name]
+  display: [name, full_name, nurse_name, provider_name]
+  former: [former_name, previous_name, formername]
+
+identifiers:
+  - type: college_licence
+    fields: [registration_number, registrationnumber, cno_number, licence, license]
+
+gender: [gender, sex]
+# The profession column drives the identifier namespace: RN, RPN and NP are
+# distinct registration categories.
+profession: [profession, registration_category, category, designation, class_of_registration]
+
+registration_status: [registration_status, status, membership_status]
+registration_class: [registration_class, class_of_registration, class, category]
+status_as_of: [status_as_of, status_date]
+first_registered_on: [initial_registration_date, first_registered]
+
+specialty: [specialty, specialties, practice_area, practiceareas]
+languages: [languages, languages_spoken]
+education_institution: [education, nursing_program, school]
+education_year: [graduation_year, year_of_graduation]
+
+retrieved_at: [retrieved_at, extracted_at, as_of]
+
+primary_location:
+  role: primary
+  lines: [employer_name, street1, street2, street3]
+  street: [street, address, address_line1]
+  unit: [unit, suite]
+  city: [city, municipality]
+  province: [province, prov]
+  postal: [postal_code, postalcode, postal]
+  phone: [phone, telephone, business_phone]
+  fax: [fax]
+  facility: [employer_name, employer, facility_name]
+  organisation: [employer_name, employer]
+
+flags:
+  restrictions: [practice_restrictions, terms_conditions_limitations, has_restrictions]
+  notifications: [discipline_history, public_notifications]
+  deceased: [deceased]

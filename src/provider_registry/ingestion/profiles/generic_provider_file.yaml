@@ -1,0 +1,101 @@
+# Permissive fallback profile.
+#
+# Used when a source has no dedicated profile yet, and by the test suite for
+# ad-hoc fixtures. Casts a wide net over common column names for every canonical
+# attribute. Prefer a dedicated profile in production: the wide net can pick the
+# wrong column when a source has several plausible candidates.
+
+name: generic_provider_file
+description: Permissive fallback mapping for an unprofiled provider extract.
+default_profession: unknown
+publishes_date_of_birth: false
+
+record_id:
+  - id
+  - record_id
+  - provider_id
+  - registration_number
+  - licence_number
+  - license_number
+  - cpsonumber
+
+name_fields:
+  given: [first, firstname, first_name, given, given_name, givenname, prenom]
+  middle: [middle, middlename, middle_name]
+  family: [last, lastname, last_name, family, family_name, familyname, surname, nom]
+  display: [name, fullname, full_name, provider_name, display_name, physician_name]
+  organisation: [clinic_name, clinicname, practice_name, business_name, facility_name, organisation, organization]
+  former: [former_name, formername, previous_name, mostrecentformername, maiden_name]
+  alias: [alias, also_known_as, aka, other_names]
+
+identifiers:
+  - type: college_licence
+    fields: [licence, license, licence_number, license_number, registration_number, registrationnumber, college_number, cpsonumber]
+  - type: minc
+    fields: [minc, minc_number]
+  - type: provincial_billing
+    fields: [billing_number, billingnumber, ohip_number, practitioner_number, prac_id]
+  - type: provincial_payee
+    fields: [payee_number, payment_number, ba_number]
+  - type: cda_uin
+    fields: [cda_uin, uin]
+  - type: benefits_network_id
+    fields: [network_provider_id, eclaims_provider_id]
+
+date_of_birth: [dob, date_of_birth, dateofbirth, birthdate, birth_date, naissance]
+gender: [gender, sex]
+profession: [profession, provider_type, providertype, designation, discipline, credential]
+registration_status: [registrationstatus, registration_status, registrationstatuslabel, status, member_status, memberstatus]
+registration_class: [registration_class, registrationclass, class, certificate_class, category]
+status_as_of: [status_as_of, status_date, statusasof]
+first_registered_on: [first_registered, initial_registration_date, first_certificate_issued]
+specialty: [specialty, specialties, specialities, specialty_description]
+certifying_body: [certifying_body, certifyingbody]
+languages: [languages, languages_spoken, languagesspoken, langues]
+education_institution: [medical_school, medicalschool, school, education, education_institution]
+education_year: [graduation_year, graduationyear, year_of_graduation]
+hospital_affiliations: [hospital_privileges, hospitals, hospital_affiliations]
+retrieved_at: [retrieved_at, extracted_at, extract_date, as_of]
+
+primary_location:
+  role: primary
+  lines: [street1, street2, street3, street4, address_line1, address_line2, address1, address2]
+  street: [street, address_street]
+  unit: [unit, suite, suite_number, apt]
+  city: [city, municipality, town, ville]
+  province: [province, prov, state, region]
+  postal: [postal, postalcode, postal_code, postcode, zip, code_postal]
+  phone: [phone, phonenumber, phone_number, telephone, tel, business_phone]
+  fax: [fax, faxnumber, fax_number, telecopieur]
+  facility: [facility_name, facilityname, hospital, building]
+  organisation: [clinic_name, clinicname, practice_name, business_name]
+  one_line: [address, full_address, business_address, practice_address, adresse]
+  not_in_practice: [primaryaddressnotinpractice, address_not_in_practice, not_in_practice]
+
+additional_locations:
+  - role: secondary
+    list_field:
+      - other_practice_sites
+      - additional_locations
+      - additional_addresses
+      - practice_locations
+      - locations
+      - sites
+      - clinics
+    lines: [street1, street2, street3, street4, address_line1, address_line2]
+    street: [street, address]
+    unit: [unit, suite, suite_number]
+    city: [city, municipality, town]
+    province: [province, prov, state]
+    postal: [postal, postalcode, postal_code, zip]
+    phone: [phone, phonenumber, telephone, tel]
+    fax: [fax]
+    facility: [facility_name, hospital, building]
+    organisation: [clinic_name, practice_name, business_name]
+    valid_from: [valid_from, start_date, effective_date, from_date]
+    valid_to: [valid_to, end_date, termination_date, to_date]
+
+flags:
+  restrictions: [practice_conditions, terms_conditions_limitations, tcl, restrictions, has_restrictions]
+  notifications: [public_notifications, discipline_history, tribunal_proceedings, notifications]
+  deceased: [deceased, is_deceased, decede]

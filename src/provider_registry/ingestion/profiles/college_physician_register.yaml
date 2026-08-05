@@ -1,0 +1,126 @@
+# Public physician register extract, modelled on the field inventory a
+# provincial college actually publishes.
+#
+# Deliberately absent: date_of_birth. A provincial college states plainly that
+# its register "does not include ... the physician's personal email address or
+# birthdate", and a live pull of its search payload returned seventeen fields,
+# none of them a birth date. A profile that looks for a DOB column in a public
+# register extract is encoding a false expectation.
+#
+# Present but easy to miss:
+#   * street1..street4 -- four free-text lines, where street1 holds a FACILITY
+#     NAME in roughly one record in six.
+#   * two disagreeing status columns, coarse then fine. Listed in that order
+#     because the mapper lets later (more specific) fields win a conflict.
+#   * mostrecentformername -- singular. Only the most recent former name is
+#     published, and name changes not used for practice are omitted entirely.
+#   * primaryaddressnotinpractice -- true for ~30% of records.
+#   * specialties -- pipe-delimited, with trailing whitespace on values.
+
+name: college_physician_register
+description: >
+  Provincial regulatory college public physician register. High trust for name,
+  registration status, class and specialty. Business addresses only.
+college_code: CPSO
+jurisdiction: ON
+default_profession: physician
+publishes_date_of_birth: false
+
+record_id:
+  - cpsonumber
+  - registration_number
+  - registrationnumber
+  - id
+
+name_fields:
+  given: [given, givenname, given_name, first, firstname, first_name]
+  middle: [middle, middlename, middle_name]
+  family: [surname, family, familyname, family_name, last, lastname, last_name]
+  display: [name, fullname, full_name, physician_name, provider_name]
+  former: [mostrecentformername, former_name, formername, previous_name]
+  organisation: [corporation_name, professional_corporation]
+
+identifiers:
+  - type: college_licence
+    fields: [cpsonumber, registration_number, registrationnumber, licence, license]
+  - type: minc
+    fields: [minc, minc_number]
+  - type: provincial_billing
+    fields: [billing_number, ohip_billing_number, billingnumber]
+
+gender: [gender, sex]
+profession: [profession, provider_type, providertype]
+
+# Ordered coarse -> fine. The finer label decomposes "Inactive" into "Expired"
+# or "Revoked", and casing is inconsistent within a single column.
+registration_status:
+  - registrationstatus
+  - registrationstatuslabel
+  - member_status
+  - memberstatus
+  - status
+
+registration_class:
+  - registration_class
+  - registrationclass
+  - current_registration_class
+  - certificate_class
+  - class
+
+status_as_of: [status_as_of, statusasof, member_status_date]
+first_registered_on: [first_registered, firstregistered, first_certificate_issued]
+
+specialty: [specialties, specialty, specialities]
+certifying_body: [certifying_body, certifyingbody]
+
+languages: [languages, languages_spoken, languagesspoken]
+education_institution: [medical_school, medicalschool, education_institution]
+education_year: [graduation_year, graduationyear, medical_school_year]
+hospital_affiliations: [hospital_privileges, hospitalprivileges, hospitals]
+
+retrieved_at: [retrieved_at, extracted_at, as_of]
+
+primary_location:
+  role: primary
+  # Ordered lines. The facility-name hoist in the address normaliser detects a
+  # non-numeric leading line that carries an institution keyword.
+  lines: [street1, street2, street3, street4]
+  street: [street, address_line1, addressline1]
+  unit: [unit, suite, suite_number]
+  city: [city, municipality]
+  province: [province, prov]
+  postal: [postalcode, postal_code, postal]
+  phone: [phonenumber, phone, telephone, business_phone]
+  fax: [fax, faxnumber, fax_number]
+  facility: [facility_name, facilityname, practice_name]
+  organisation: [clinic_name, clinicname, practice_name]
+  one_line: [address, business_address, full_address]
+  not_in_practice: [primaryaddressnotinpractice, address_not_in_practice]
+
+additional_locations:
+  - role: secondary
+    list_field: [additional_addresses, other_practice_sites, additional_locations]
+    lines: [street1, street2, street3, street4]
+    street: [street, address_line1]
+    unit: [unit, suite]
+    city: [city]
+    province: [province, prov]
+    postal: [postalcode, postal_code, postal]
+    phone: [phone, phonenumber, telephone]
+    fax: [fax]
+    facility: [facility_name, facilityname]
+    organisation: [clinic_name, practice_name]
+    valid_from: [valid_from, start_date, effective_date]
+    valid_to: [valid_to, end_date]
+
+flags:
+  restrictions:
+    - practice_conditions
+    - terms_conditions_limitations
+    - tcl
+    - has_restrictions
+  notifications:
+    - public_notifications
+    - tribunal_proceedings
+    - discipline_history
+  deceased: [deceased, is_deceased]
