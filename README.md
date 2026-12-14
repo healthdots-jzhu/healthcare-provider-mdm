@@ -133,13 +133,11 @@ prints a golden record per provider with its sources and confidence.
 ### Tests
 
 ```bash
-pytest -p no:asyncio
+pytest
 ```
 
-`pyproject.toml` turns warnings into errors, and recent `pytest-asyncio` releases warn about an
-unset `asyncio_default_fixture_loop_scope`, so plain `pytest` currently fails at startup.
-`-p no:asyncio` works around this until that option is set. Test coverage is minimal today (CLI
-smoke tests only).
+Warnings are treated as errors (see `filterwarnings` in `pyproject.toml`). Test coverage is
+minimal today (CLI smoke tests only).
 
 ## Roadmap
 

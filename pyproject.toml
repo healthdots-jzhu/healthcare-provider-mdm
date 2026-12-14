@@ -53,6 +53,7 @@ provider_registry = ["ingestion/profiles/*.yaml", "reference/data/*.yaml"]
 minversion = "8.0"
 testpaths = ["tests"]
 pythonpath = ["src"]
+asyncio_default_fixture_loop_scope = "function"
 addopts = [
     "--strict-markers",
     "--strict-config",
