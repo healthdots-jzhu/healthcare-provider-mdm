@@ -31,6 +31,9 @@ dependencies = [
 # fully auditable Fellegi-Sunter model that requires no training data.
 ml = ["scikit-learn>=1.4", "numpy>=1.26"]
 postgres = ["psycopg[binary]>=3.1"]
+
+[dependency-groups]
+# Development tools. `uv sync` installs the dev group by default.
 dev = [
     "pytest>=8.0",
     "pytest-cov>=4.1",
@@ -38,6 +41,15 @@ dev = [
     "ruff>=0.4",
     "mypy>=1.9",
     "openpyxl>=3.1",
+]
+# Extra libraries for provider_identify_resolution_poc.py (not needed by the package).
+poc = [
+    "pandas>=2.0",
+    "scikit-learn>=1.4",
+    "jellyfish>=1.0",
+    "rapidfuzz>=3.6",
+    "recordlinkage>=0.16",
+    "xgboost>=2.0",
 ]
 
 [project.scripts]

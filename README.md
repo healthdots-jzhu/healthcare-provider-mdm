@@ -80,23 +80,24 @@ The settings define how the matching engine is meant to behave:
 
 ## Getting started
 
-Requires Python 3.11+.
+Requires Python 3.11+ and [uv](https://docs.astral.sh/uv/). Dependencies are pinned in `uv.lock`.
 
 ```bash
 git clone https://github.com/healthdots-jzhu/healthcare-provider-mdm.git
 cd healthcare-provider-mdm
-python -m venv .venv && source .venv/bin/activate
-pip install -e ".[dev]"          # add ,postgres or ,ml as needed
+uv sync                          # creates .venv with the package and dev tools
+                                 # add --extra postgres and/or --extra ml as needed
 
-provider-registry status         # or: python -m provider_registry status
+uv run provider-registry status  # or: uv run python -m provider_registry status
 ```
 
-By default the registry uses a local SQLite file (`./provider_registry.db`). Create the schema
-from Python:
+To add or upgrade a dependency, use `uv add <package>` (or `uv add --group dev <package>`) and
+commit the updated `uv.lock`.
 
-```python
-from provider_registry.db import session
-session.create_all()
+By default the registry uses a local SQLite file (`./provider_registry.db`). Create the schema:
+
+```bash
+uv run python -c "from provider_registry.db import session; session.create_all()"
 ```
 
 ### Configuration
@@ -119,11 +120,11 @@ See `src/provider_registry/config.py` for the full list.
 
 ### Running the prototype
 
-The prototype uses extra libraries that aren't package dependencies:
+The prototype's extra libraries (pandas, scikit-learn, recordlinkage, XGBoost and others) are in
+the `poc` dependency group, so they don't get installed with the package:
 
 ```bash
-pip install pandas scikit-learn jellyfish rapidfuzz recordlinkage xgboost
-python provider_identify_resolution_poc.py
+uv run --group poc python provider_identify_resolution_poc.py
 ```
 
 It normalises sample records from three registries, generates blocked candidate pairs, builds
@@ -133,7 +134,9 @@ prints a golden record per provider with its sources and confidence.
 ### Tests
 
 ```bash
-pytest
+uv run pytest
+uv run ruff check .
+uv run mypy
 ```
 
 Warnings are treated as errors (see `filterwarnings` in `pyproject.toml`). Test coverage is
