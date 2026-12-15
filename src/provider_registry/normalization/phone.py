@@ -2,13 +2,13 @@
 
 Extensions are separated rather than concatenated. The proof of concept
 normalised to digits only, which glued an extension onto the subscriber number
-and then compared the last seven digits to compensate -- so ``416-555-0101 x220``
-and ``416-555-0101`` compared as different numbers while ``905-555-0220`` and
-``416-555-0101 x220`` shared a "last 7" suffix by coincidence.
+and then compared the last seven digits to compensate -- so ``416-000-0101 x220``
+and ``416-000-0101`` compared as different numbers while ``905-000-0220`` and
+``416-000-0101 x220`` shared a "last 7" suffix by coincidence.
 
 Phone agreement is also weaker identity evidence than it appears. One clinician's
-public profile listed a practice phone of ``(519) 837-6440`` and a professional
-corporation phone of ``(519) 822-5350`` at the *same* street address, so a single
+public profile listed a practice phone of ``(888) 888-8888`` and a professional
+corporation phone of ``(888) 888-0000`` at the *same* street address, so a single
 address can carry several numbers depending on which entity is being described.
 Conversely a whole clinic shares one switchboard number, so phone agreement is
 evidence of a shared *workplace*, not a shared identity.

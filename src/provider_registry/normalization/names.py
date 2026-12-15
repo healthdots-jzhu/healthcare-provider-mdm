@@ -1,11 +1,11 @@
 """Provider name parsing and normalisation.
 
 Live register data exercises every hard case at once. A single physician's public
-profile rendered their name four different ways on one page: ``Tremblay, Annie``
-in the header, ``Dr. ANNIE TREMBLAY`` in a practice-condition sentence, ``Dr.
+profile rendered their name four different ways on one page: ``Tremblay, Abc``
+in the header, ``Dr. ABC TREMBLAY`` in a practice-condition sentence, ``Dr.
 TREMBLAY`` later in the same sentence, and ``Dr. A. Tremblay`` as a corporation
-shareholder. Observed surname shapes include ``Tremblay-Solmes`` (hyphenated),
-``Tremblay - St Aubin`` (hyphen with spaces), and ``Tremblay-Le May`` (a surname
+shareholder. Observed surname shapes include ``Tremblay-Abc`` (hyphenated),
+``Tremblay - St Abc`` (hyphen with spaces), and ``Tremblay-Le Abc`` (a surname
 containing a space).
 
 Two corrections over the proof of concept are structural:

@@ -36,13 +36,13 @@ import logging
 import os  # Environment variables for optional external address validation.
 import re  # Regular expressions for normalizing licenses and postal codes.
 import sys
+import unicodedata  # Accent folding for surname blocking keys.
 import jellyfish  # Phonetic and string similarity helpers for name matching.
 import recordlinkage  # Blocking and candidate-pair generation for record linkage.
 import pandas as pd  # DataFrame operations for registry data and feature tables.
 import numpy as np  # Numeric utilities and NaN handling for labels and arrays.
 from rapidfuzz import fuzz  # Fast fuzzy string similarity scores for names and specialties.
 from sklearn.preprocessing import StandardScaler  # Feature scaling before training the classifier.
-from sklearn.metrics import classification_report  # Precision/recall summary for match quality.
 from xgboost import XGBClassifier  # Gradient-boosted classifier for match probability prediction.
 
 logger = logging.getLogger(__name__)
@@ -460,6 +460,60 @@ def best_location_similarity(locations_a: list[dict[str, str]], locations_b: lis
 def normalize_name(name: str) -> str:
     return re.sub(r"[^\w\s]", "", re.sub(r"\s+", " ", name)).strip().lower() if name else ""
 
+#: Leading surname particles, mostly French. "De la Fontaine" and "Fontaine",
+#: or "Le Blanc" and "Leblanc", must land in the same phonetic block.
+SURNAME_PARTICLES = {"de", "du", "des", "d", "la", "le", "les", "l", "van", "von", "der", "den", "di", "da", "del", "st", "ste", "saint", "sainte"}
+
+
+def surname_block_key(last_n: str, strip_particles: bool = False) -> str:
+    """Accent-folded surname with spaces closed up, optionally minus leading particles.
+
+    Both forms are needed: closing up spaces matches "Le Blanc" to "Leblanc", while
+    stripping particles matches "De la Fontaine" to "Fontaine". Stripping alone would
+    break the first case ("blanc" vs "leblanc").
+    """
+    if not last_n:
+        return ""
+    folded = unicodedata.normalize("NFKD", last_n).encode("ascii", "ignore").decode("ascii")
+    tokens = re.sub(r"[^a-z\s]", " ", folded.lower()).split()
+    if strip_particles:
+        while len(tokens) > 1 and tokens[0] in SURNAME_PARTICLES:
+            tokens.pop(0)
+    return "".join(tokens)
+
+
+#: French spelling-to-sound rewrites, applied in order to an accent-folded,
+#: space-free surname before Soundex. Soundex is built for English and keeps
+#: silent letters, so "Arsenault"/"Arseneau", "Lefebvre"/"Lefevre" and
+#: "Ouellet"/"Ouellette" would otherwise land in different blocks.
+_FRENCH_SOUND_RULES = [
+    (re.compile(r"(eaux|eau|aux|ault|aut|ot|aud)$"), "o"),  # Thibault, Thibeau, Thibaud -> thibo
+    (re.compile(r"ette$"), "et"),                        # Ouellette -> ouellet
+    (re.compile(r"elle$"), "el"),                        # Bonnelle -> bonnel
+    (re.compile(r"(?<=[a-z]{2})[esxz]+$"), ""),          # silent final e/s/x/z: Gagne/Gagnes
+    (re.compile(r"(?<=[aeiou][a-z])[td]$"), ""),         # silent final t/d: Ouellet -> ouelle
+    (re.compile(r"eau"), "o"),
+    (re.compile(r"au"), "o"),
+    (re.compile(r"ph"), "f"),
+    (re.compile(r"qu"), "k"),
+    (re.compile(r"gu(?=[eiy])"), "g"),
+    (re.compile(r"bv"), "v"),                            # Lefebvre -> lefevre
+    (re.compile(r"(?<!^)h"), ""),                        # silent h: Gauthier -> gautier
+    (re.compile(r"y"), "i"),
+    (re.compile(r"(.)\1+"), r"\1"),                      # doubled letters: Ouellet -> ouelet
+]
+
+
+def french_phonetic_key(surname_key: str) -> str:
+    """Soundex of a surname after French spelling-to-sound simplification."""
+    if not surname_key:
+        return ""
+    simplified = surname_key
+    for pattern, replacement in _FRENCH_SOUND_RULES:
+        simplified = pattern.sub(replacement, simplified)
+    return jellyfish.soundex(simplified) if simplified else ""
+
+
 def preprocess(df: pd.DataFrame) -> pd.DataFrame:
     df = df.copy()
     name_parts = df.apply(resolve_person_name, axis=1)
@@ -483,6 +537,15 @@ def preprocess(df: pd.DataFrame) -> pd.DataFrame:
     df["dob"]       = pd.to_datetime(df["dob"], errors="coerce")
     df["soundex"]   = df["last_n"].apply(lambda x: jellyfish.soundex(x) if x else "")
     df["metaphone"] = df["last_n"].apply(lambda x: jellyfish.metaphone(x) if x else "")
+    df["surname_block_key"] = df["last_n"].apply(surname_block_key)
+    df["block_soundex"]   = df["surname_block_key"].apply(lambda x: jellyfish.soundex(x) if x else "")
+    df["block_metaphone"] = df["surname_block_key"].apply(lambda x: jellyfish.metaphone(x) if x else "")
+    df["block_core_soundex"] = df["last_n"].apply(
+        lambda x: jellyfish.soundex(k) if (k := surname_block_key(x, strip_particles=True)) else ""
+    )
+    df["block_fr_soundex"] = df["last_n"].apply(
+        lambda x: french_phonetic_key(surname_block_key(x, strip_particles=True))
+    )
     df["primary_location_n"] = df.apply(
         lambda row: normalize_location(
             {"street1": row["street1"], "street2": row["street2"],
@@ -519,18 +582,49 @@ def preprocess(df: pd.DataFrame) -> pd.DataFrame:
 #    Compare across A↔B, A↔C, and B↔C using phonetic and postal blocks.
 # ─────────────────────────────────────────────
 
+#: Blocking keys, unioned. Each catches true matches the others miss: Soundex and
+#: Metaphone of the accent-folded surname, Soundex of the surname without leading
+#: particles, a French-aware phonetic code of that surname, and the postal FSA for
+#: providers whose surname changed or was badly misspelled.
+BLOCKING_KEYS = (
+    "block_soundex", "block_metaphone", "block_core_soundex", "block_fr_soundex", "postal_fsa",
+)
+
+#: A block whose |a| x |b| product exceeds this is dropped, not compared. A very
+#: common phonetic code or a dense urban FSA otherwise approaches a cartesian join.
+#: Pairs it would have produced can still arrive through another key.
+MAX_BLOCK_PAIRS = 2_500
+
+
+def _block_pairs(a: pd.DataFrame, b: pd.DataFrame, key: str) -> set[tuple]:
+    """Candidate pairs sharing a non-blank ``key`` value, skipping oversized blocks."""
+    # A blank key means "unknown", not "equal": without this filter every record
+    # missing a surname (or postal code) would pair with every other such record.
+    a_keyed = a[a[key].fillna("").astype(str).str.strip() != ""]
+    b_keyed = b[b[key].fillna("").astype(str).str.strip() != ""]
+    if a_keyed.empty or b_keyed.empty:
+        return set()
+
+    block_pairs = a_keyed[key].value_counts().mul(b_keyed[key].value_counts(), fill_value=0)
+    oversized = block_pairs[block_pairs > MAX_BLOCK_PAIRS]
+    for value, size in oversized.items():
+        logger.warning(f"Blocking: dropped {key}={value!r} block ({int(size)} pairs > {MAX_BLOCK_PAIRS})")
+    a_keyed = a_keyed[~a_keyed[key].isin(oversized.index)]
+    b_keyed = b_keyed[~b_keyed[key].isin(oversized.index)]
+    if a_keyed.empty or b_keyed.empty:
+        return set()
+
+    indexer = recordlinkage.Index()
+    indexer.block(left_on=key, right_on=key)
+    return set(indexer.index(a_keyed, b_keyed).tolist())
+
+
 def generate_candidate_pairs(a: pd.DataFrame, b: pd.DataFrame) -> pd.MultiIndex:
     """Union candidate pairs from phonetic and geographic blocking."""
-    soundex_indexer = recordlinkage.Index()
-    soundex_indexer.block(left_on="soundex", right_on="soundex")
-    soundex_pairs = set(soundex_indexer.index(a, b).tolist())
-
-    postal_indexer = recordlinkage.Index()
-    postal_indexer.block(left_on="postal_fsa", right_on="postal_fsa")
-    postal_pairs = set(postal_indexer.index(a, b).tolist())
-
-    merged = sorted(soundex_pairs | postal_pairs)
-    return pd.MultiIndex.from_tuples(merged)
+    merged: set[tuple] = set()
+    for key in BLOCKING_KEYS:
+        merged |= _block_pairs(a, b, key)
+    return pd.MultiIndex.from_tuples(sorted(merged), names=["idx_a", "idx_b"])
 
 
 # ─────────────────────────────────────────────

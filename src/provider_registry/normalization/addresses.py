@@ -22,7 +22,7 @@ comparison operates on ``115 Delhi Street``.
 Address lines are also genuinely multi-line: 20 of 138 sampled records used a
 third or fourth address line, and ``street1`` values include bare unit
 designators (``Suite 420``) and lowercase civic addresses
-(``unit c-142 Progress Crescent``).
+(``unit c-142 XXXXXX Street``).
 
 Primary-address reliability
 ---------------------------
